@@ -9,3 +9,4 @@ use App\Http\Controllers\ProductController;
 // })->middleware('auth:sanctum');
 
 Route::apiResource('products', ProductController::class);
+Route::get('/products', [ProductController::class, 'index']);

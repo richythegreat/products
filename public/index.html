@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+    <meta charset="UTF-8">
+    <title>Products SPA</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #eee; }
+        input, select { padding: 5px; margin: 5px; }
+        button { padding: 5px 10px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Products SPA</h1>
+
+    <h2>Add / Update Product</h2>
+    <form id="productForm">
+        <input type="hidden" id="productId">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="text" id="description" placeholder="Description" required>
+        <input type="number" id="price" placeholder="Price" step="0.01" required>
+        <select id="status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="draft">Draft</option>
+        </select>
+        <button type="submit">Save</button>
+        <button type="button" id="cancelBtn">Cancel</button>
+    </form>
+
+    <h2>Product List</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Name</th><th>Description</th><th>Price</th><th>Status</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+    </table>
+
+    <script>
+        const apiUrl = "http://127.0.0.1:8000/api/products"; // Your API URL
+        const form = document.getElementById('productForm');
+        const tableBody = document.getElementById('productTable');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        // Fetch and display all products
+        async function fetchProducts() {
+            const res = await fetch(apiUrl);
+            const products = await res.json();
+            tableBody.innerHTML = '';
+            products.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>${p.description}</td>
+                    <td>${p.price}</td>
+                    <td>${p.status}</td>
+                    <td>
+                        <button onclick="editProduct(${p.id})">Edit</button>
+                        <button onclick="deleteProduct(${p.id})">Delete</button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Add or update product
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('productId').value;
+            const data = {
+                name: document.getElementById('name').value,
+                description: document.getElementById('description').value,
+                price: parseFloat(document.getElementById('price').value),
+                status: document.getElementById('status').value
+            };
+
+            if (id) {
+                // Update
+                await fetch(`${apiUrl}/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                // Create
+                await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+
+            form.reset();
+            document.getElementById('productId').value = '';
+            fetchProducts();
+        });
+
+        // Edit product
+        async function editProduct(id) {
+            const res = await fetch(`${apiUrl}/${id}`);
+            const product = await res.json();
+            document.getElementById('productId').value = product.id;
+            document.getElementById('name').value = product.name;
+            document.getElementById('description').value = product.description;
+            document.getElementById('price').value = product.price;
+            document.getElementById('status').value = product.status;
+        }
+
+        // Delete product
+        async function deleteProduct(id) {
+            if (confirm('Are you sure you want to delete this product?')) {
+                await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+                fetchProducts();
+            }
+        }
+
+        // Cancel edit
+        cancelBtn.addEventListener('click', () => {
+            form.reset();
+            document.getElementById('productId').value = '';
+        });
+
+        // Initial load
+        fetchProducts();
+    </script>
+</body>
+</html>
